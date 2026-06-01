@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>算幾不等式幾何證明 (面積幾何展示)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f8;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 1050px;
+            width: 100%;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #eef2f5;
+            border-radius: 8px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 45%;
+        }
+        .slider-row {
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+        input[type=range] {
+            flex-grow: 1;
+            margin: 0 10px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #fff;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .am-text { color: #3b82f6; } 
+        .gm-text { color: #db2777; } 
+        .diff-text { color: #ca8a04; } 
+        
+        canvas {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #fff;
+            display: block;
+            margin: 0 auto;
+        }
+        .legend {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #444;
+            line-height: 1.6;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .highlight-am1 { font-weight: bold; color: #3b82f6; } 
+        .highlight-am2 { font-weight: bold; color: #10b981; } 
+        .highlight-gm { font-weight: bold; color: #db2777; }
+        .highlight-diff { font-weight: bold; color: #ca8a04; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="text-align: center;">算幾不等式 (AM-GM Inequality)</h2>
+    
+    <div class="controls">
+        <div class="control-group">
+            <label for="val1">左正方形面積 a = <span id="out1">16</span></label>
+            <div class="slider-row">
+                <span>1</span>
+                <input type="range" id="val1" min="1" max="25" step="1" value="16">
+                <span>25</span>
+            </div>
+        </div>
+        <div class="control-group">
+            <label for="val2">右正方形面積 b = <span id="out2">4</span></label>
+            <div class="slider-row">
+                <span>1</span>
+                <input type="range" id="val2" min="1" max="25" step="1" value="4">
+                <span>25</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="am-text">算術平均數 AM (藍+綠面積) = <span id="outAM">10.00</span></div>
+        <div class="gm-text">幾何平均數 GM (粉紅色面積) = <span id="outGM">8.00</span></div>
+        <div class="diff-text">差值面積 (黃色面積) = <span id="outDiff">2.00</span></div>
+    </div>
+
+    <canvas id="geoCanvas" width="1000" height="450"></canvas>
+
+    <div class="legend">
+        1. <strong>全域對稱性</strong>：您可以自由調整 a 或 b 的大小。這展現了代數完全對稱的幾何意義。<br>
+        2. <strong>右側圖形 (面積對照)</strong>：<span class="highlight-am1">藍色</span>與<span class="highlight-am2">綠色</span>構成算術平均數。上方的<span class="highlight-gm">粉紅色虛線框</span>則是幾何平均數。<br>
+        3. <strong>左側圖形 (面積組成)</strong>：<span class="highlight-gm">粉紅色平行四邊形</span>的面積為 <strong>√ab</strong>。<br>
+        4. <strong>黃色面積</strong>：當 a ≠ b 時，會多出一個等腰直角三角形。若 a > b，落在左方；若 b > a，落在右方。其兩股邊長恆為 <span class="highlight-diff">|√a - √b|</span>，因此推導出差值面積為 <strong>(√a - √b)² / 2</strong>。
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    const slider1 = document.getElementById('val1');
+    const slider2 = document.getElementById('val2');
+    const out1 = document.getElementById('out1');
+    const out2 = document.getElementById('out2');
+    const outAM = document.getElementById('outAM');
+    const outGM = document.getElementById('outGM');
+    const outDiff = document.getElementById('outDiff');
+
+    function draw() {
+        const a = parseFloat(slider1.value);
+        const b = parseFloat(slider2.value);
+        
+        out1.textContent = a;
+        out2.textContent = b;
+
+        const am = (a + b) / 2;
+        const gm = Math.sqrt(a * b);
+        const diff = Math.pow(Math.sqrt(a) - Math.sqrt(b), 2) / 2;
+
+        outAM.textContent = am.toFixed(2);
+        outGM.textContent = gm.toFixed(2);
+        outDiff.textContent = diff.toFixed(2);
+
+        // 放大繪圖比例
+        const scale = 42;
+        const sideA = Math.sqrt(a) * scale;
+        const sideB = Math.sqrt(b) * scale;
+        
+        // 動態計算置中座標
+        const totalWidth = sideA + sideB;
+        const maxHeight = Math.max(sideA, sideB);
+        
+        // 垂直置中：稍微往下偏移以預留上方標題空間
+        const centerY = (canvas.height + 40) / 2; 
+        const padY = centerY + maxHeight / 2;
+        
+        // 水平置中：左半邊寬度為 500，右半邊為 500
+        const padX_Left = (500 - totalWidth) / 2;
+        const padX_Right = 500 + (500 - totalWidth) / 2;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // ==========================================
+        // 左半部：綜合圖形 (AM 與 GM 面積組合)
+        // ==========================================
+        
+        ctx.fillStyle = "#333";
+        ctx.font = "bold 18px sans-serif";
+        ctx.textAlign = "center";
+        // 標題改為絕對置中 (250為左半部的中心)
+        ctx.fillText("【 幾何平均數 √ab 】", 250, 40);
+
+        // 繪製代表 AM 的底色
+        ctx.fillStyle = "rgba(139, 92, 246, 0.15)";
+        ctx.beginPath();
+        ctx.moveTo(padX_Left, padY - sideA);
+        ctx.lineTo(padX_Left + sideA, padY - sideA);
+        ctx.lineTo(padX_Left + sideA, padY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(padX_Left + sideA, padY - sideB);
+        ctx.lineTo(padX_Left + sideA, padY);
+        ctx.lineTo(padX_Left + sideA + sideB, padY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 繪製黃色面積，並動態加上邊長標示
+        if (a !== b) {
+            ctx.fillStyle = "rgba(250, 204, 21, 0.5)"; 
+            ctx.beginPath();
+            ctx.moveTo(padX_Left + sideB, padY - sideA); 
+            ctx.lineTo(padX_Left + sideA, padY - sideA); 
+            ctx.lineTo(padX_Left + sideA, padY - sideB); 
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.strokeStyle = "#ca8a04"; 
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = "#a16207"; 
+            ctx.font = "14px sans-serif"; // 稍微放大字體
+            const diffStr = (a > b) ? "√a - √b" : "√b - √a";
+            
+            if (a > b) {
+                ctx.textAlign = "center";
+                ctx.fillText(diffStr, padX_Left + (sideA + sideB) / 2, padY - sideA - 10);
+                ctx.textAlign = "left";
+                ctx.fillText(diffStr, padX_Left + sideA + 10, padY - (sideA + sideB) / 2 + 5);
+            } else {
+                ctx.textAlign = "center";
+                ctx.fillText(diffStr, padX_Left + (sideA + sideB) / 2, padY - sideA + 20);
+                ctx.textAlign = "right";
+                ctx.fillText(diffStr, padX_Left + sideA - 10, padY - (sideA + sideB) / 2 + 5);
+            }
+        }
+
+        // 繪製 GM 粉紅色平行四邊形
+        ctx.fillStyle = "rgba(236, 72, 153, 0.15)"; 
+        ctx.strokeStyle = "#db2777"; 
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(padX_Left, padY - sideA);
+        ctx.lineTo(padX_Left + sideB, padY - sideA);
+        ctx.lineTo(padX_Left + sideA + sideB, padY);
+        ctx.lineTo(padX_Left + sideA, padY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 繪製底圖正方形與輔助線
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(padX_Left, padY - sideA, sideA, sideA);
+        ctx.strokeRect(padX_Left + sideA, padY - sideB, sideB, sideB);
+
+        ctx.beginPath();
+        ctx.moveTo(padX_Left, padY - sideA);
+        ctx.lineTo(padX_Left + sideA, padY);
+        ctx.setLineDash([5, 5]);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(padX_Left + sideA, padY - sideB);
+        ctx.lineTo(padX_Left + sideA + sideB, padY);
+        ctx.stroke();
+        ctx.setLineDash([]); 
+
+        // 標示左圖底邊與高
+        ctx.fillStyle = "#000";
+        ctx.font = "15px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("√a", padX_Left + sideA / 2, padY + 22);
+        ctx.fillText("√b", padX_Left + sideA + sideB / 2, padY + 22);
+        ctx.textAlign = "right";
+        ctx.fillText("√a", padX_Left - 10, padY - sideA / 2 + 5);
+
+
+        // ==========================================
+        // 右半部：算術平均數面積獨立拆解圖 
+        // ==========================================
+        
+        ctx.strokeStyle = "#ddd";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(500, 20);
+        ctx.lineTo(500, canvas.height - 20);
+        ctx.stroke();
+
+        ctx.fillStyle = "#333";
+        ctx.font = "bold 18px sans-serif";
+        ctx.textAlign = "center";
+        // 標題改為絕對置中 (750為右半部的中心)
+        ctx.fillText("【 算術平均數 (a+b)/2 】", 750, 40);
+
+        // 1. 繪製正方形外框 (灰色實線，當作底圖)
+        ctx.strokeStyle = "#999"; 
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(padX_Right, padY - sideA, sideA, sideA);
+        ctx.strokeRect(padX_Right + sideA, padY - sideB, sideB, sideB);
+
+        // 2. 繪製 a/2 的等腰直角三角形 (藍色)
+        ctx.fillStyle = "rgba(59, 130, 246, 0.25)"; 
+        ctx.strokeStyle = "#2563eb"; 
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX_Right, padY - sideA);
+        ctx.lineTo(padX_Right + sideA, padY - sideA);
+        ctx.lineTo(padX_Right + sideA, padY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 3. 繪製 b/2 的等腰直角三角形 (綠色)
+        ctx.fillStyle = "rgba(16, 185, 129, 0.25)"; 
+        ctx.strokeStyle = "#059669"; 
+        ctx.beginPath();
+        ctx.moveTo(padX_Right + sideA, padY - sideB);
+        ctx.lineTo(padX_Right + sideA, padY);
+        ctx.lineTo(padX_Right + sideA + sideB, padY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 4. 疊加上「平行四邊形的粉紅色虛線」
+        ctx.beginPath();
+        ctx.moveTo(padX_Right, padY - sideA);
+        ctx.lineTo(padX_Right + sideB, padY - sideA);
+        ctx.lineTo(padX_Right + sideA + sideB, padY);
+        ctx.lineTo(padX_Right + sideA, padY);
+        ctx.closePath();
+        
+        ctx.strokeStyle = "#db2777"; 
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);     
+        ctx.stroke();
+        ctx.setLineDash([]);         
+
+        // 5. 標示底邊與高文字
+        ctx.fillStyle = "#555";
+        ctx.font = "15px sans-serif";
+        ctx.textAlign = "center";
+        
+        if(a > b) {
+            ctx.fillText("√a", padX_Right + sideA / 2, padY - sideA - 12); 
+        }
+        ctx.fillText("√b", padX_Right + sideA + sideB / 2, padY + 22); 
+    }
+
+    slider1.addEventListener('input', draw);
+    slider2.addEventListener('input', draw);
+
+    draw();
+</script>
+
+</body>
+</html>
